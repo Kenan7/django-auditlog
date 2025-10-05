@@ -19,7 +19,6 @@ class LogEntryAdmin(admin.ModelAdmin, LogEntryAdminMixin):
         "action",
         "msg_short",
         "user_url",
-        "cid_url",
     ]
     search_fields = [
         "timestamp",
@@ -30,10 +29,75 @@ class LogEntryAdmin(admin.ModelAdmin, LogEntryAdminMixin):
         f"actor__{get_user_model().USERNAME_FIELD}",
     ]
     list_filter = ["action", ResourceTypeFilter, CIDFilter]
-    readonly_fields = ["created", "resource_url", "action", "user_url", "msg"]
+    # Make all displayed fields readonly since LogEntry records are immutable/audit records
+    readonly_fields = [
+        "created",
+        "resource_url",
+        "action",
+        "user_url",
+        "msg",
+        "cid_url",
+        "cid",
+        "content_type",
+        "object_id",
+        "object_pk",
+        "object_repr",
+        "changes",
+        "changes_text",
+        "serialized_data",
+        "additional_data",
+        "actor",
+        "actor_email",
+        "remote_addr",
+        "remote_port",
+        "timestamp",
+    ]
+
+    # Group and present fields in a clearer, user-friendly layout
     fieldsets = [
-        (None, {"fields": ["created", "user_url", "resource_url", "cid"]}),
-        (_("Changes"), {"fields": ["action", "msg"]}),
+        (
+            None,
+            {
+                "description": "Quick summary of this audit record",
+                "fields": ["created", "action"],
+            },
+        ),
+        (
+            _("Object identification"),
+            {
+                "description": "Which object this audit entry refers to",
+                "fields": [
+                    "resource_url",
+                    "content_type",
+                    "object_id",
+                    "object_pk",
+                    "object_repr",
+                ],
+            },
+        ),
+        (
+            _("Change details"),
+            {
+                "classes": ("wide", "extrapretty"),
+                "description": "What changed (rendered & raw)",
+                "fields": ["msg", "changes", "changes_text"],
+            },
+        ),
+        (
+            _("Actor & request"),
+            {
+                "description": "Who made the change and request metadata",
+                "fields": ["user_url", "actor", "actor_email", "remote_addr", "remote_port"],
+            },
+        ),
+        (
+            _("Serialized / payload"),
+            {
+                "classes": ("collapse",),
+                "description": "Optional serialized snapshot and extra data captured with this entry",
+                "fields": ["serialized_data", "additional_data"],
+            },
+        ),
     ]
 
     def has_add_permission(self, request):
